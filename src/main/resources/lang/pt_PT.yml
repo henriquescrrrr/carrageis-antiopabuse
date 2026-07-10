@@ -1,0 +1,19 @@
+# ─── AntiOPAbuse — Português (pt_PT) ─────────────────────────────────────────
+prefix: "<dark_gray>[<gradient:#FF6600:#FF3300>AntiOP</gradient>]</dark_gray>"
+
+broadcast: "{prefix} <yellow><white>{player}</white> usou: <gray>{command}</gray></yellow>"
+broadcast-console: "{prefix} <yellow><white>CONSOLA</white> usou: <gray>{command}</gray></yellow>"
+
+command:
+  usage: "{prefix} <gray>Uso: <white>/antiopabuse <reload|status|test></white></gray>"
+  no-permission: "{prefix} <red>Sem permissão.</red>"
+  reloaded: "{prefix} <green>Configuração recarregada. A monitorizar <white>{count}</white> comandos.</green>"
+  status-header: "{prefix} <gray>─── Estado do AntiOPAbuse ───</gray>"
+  status-mode: " <gray>Modo: <white>{mode}</white></gray>"
+  status-commands: " <gray>Comandos monitorizados: <white>{count}</white></gray>"
+  status-broadcast: " <gray>Broadcast: <white>{broadcast}</white> → audiência: <white>{audience}</white></gray>"
+  status-logging: " <gray>Log em ficheiro: <white>{logging}</white></gray>"
+  status-discord: " <gray>Webhook Discord: <white>{discord}</white></gray>"
+  status-console: " <gray>Log na consola: <white>{console}</white></gray>"
+  test-success: "{prefix} <green>Broadcast de teste enviado! Verifica o chat, ficheiro de log e Discord (se ativo).</green>"
+

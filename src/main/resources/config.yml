@@ -1,0 +1,126 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AntiOPAbuse — Configuration
+# Every time an OP uses a sensitive command the plugin broadcasts + logs it.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Global language fallback. Supported: pt_PT  |  en_US  |  fr_FR
+# Per-player language is resolved via the PlayerSettings plugin when present.
+language: pt_PT
+
+# ─── Monitoring Settings ─────────────────────────────────────────────────────
+monitoring:
+  # Who to monitor:
+  #   OP_ONLY    — only players with operator status (recommended)
+  #   PERMISSION — players who have the permission defined in monitor-permission
+  #   ALL        — every player (not recommended on public servers)
+  mode: OP_ONLY
+
+  # Permission checked when mode: PERMISSION
+  monitor-permission: "antiopabuse.monitored"
+
+  # Include commands executed from the server console
+  monitor-console: true
+
+  # Include commands executed via command blocks
+  monitor-command-blocks: false
+
+# ─── Monitored Commands ──────────────────────────────────────────────────────
+# Base names of commands to watch (no leading slash).
+# The plugin checks whether the executed command STARTS WITH any entry here.
+# Namespace prefixes are stripped automatically: /minecraft:give -> give
+monitored-commands:
+  # Command proxies — these can run ANY other command, so they must be watched
+  # or the whole watch-list can be bypassed (e.g. /execute run give @s diamond).
+  - execute
+  - function
+  # Game-altering
+  - give
+  - gamemode
+  - gm
+  - gmc
+  - gms
+  - gma
+  - gmsp
+  - effect
+  - enchant
+  - tp
+  - teleport
+  - item
+  - summon
+  - fill
+  - setblock
+  - clone
+  - clear
+  - kill
+  - time
+  - weather
+  - difficulty
+  - xp
+  - experience
+  # Server management
+  - op
+  - deop
+  - ban
+  - ban-ip
+  - pardon
+  - pardon-ip
+  - kick
+  - whitelist
+  - stop
+  - restart
+  - reload
+
+# Commands NEVER monitored, even if they match an entry above.
+excluded-commands:
+  - tpa
+  - tpaccept
+  - tpdeny
+  - tpahere
+
+# ─── Broadcast Settings ──────────────────────────────────────────────────────
+broadcast:
+  enabled: true
+
+  # Audience:  ALL  |  STAFF (permission: antiopabuse.notify)  |  NONE
+  audience: ALL
+
+  # true  -> shows full args:  /give Steve diamond 64
+  # false -> shows base only:  /give
+  show-full-command: true
+
+  sound:
+    enabled: false
+    type: "minecraft:block.note_block.pling"
+    volume: 0.5
+    pitch: 1.0
+
+# ─── File Logging ─────────────────────────────────────────────────────────────
+logging:
+  enabled: true
+  # Path relative to plugins/AntiOPAbuse/
+  file: "logs/commands.log"
+  # Rotate when file exceeds this size in MB  (0 = never rotate)
+  max-size-mb: 10
+  include-uuid: true
+  # Including IPs is a privacy consideration — disabled by default
+  include-ip: false
+  # Java DateTimeFormatter pattern
+  date-format: "yyyy-MM-dd HH:mm:ss"
+
+# ─── Discord Webhook ─────────────────────────────────────────────────────────
+discord:
+  enabled: false
+  # Create at: Server Settings → Integrations → Webhooks
+  webhook-url: ""
+  username: "AntiOPAbuse"
+  # Embed colour in decimal  (16744256 = orange #FF9900)
+  embed-color: 16744256
+  # Minimum seconds between webhook posts to avoid Discord rate-limits
+  rate-limit-seconds: 2
+
+# ─── Console Logging ─────────────────────────────────────────────────────────
+console:
+  enabled: true
+  # INFO or WARNING
+  level: WARNING
+

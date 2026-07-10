@@ -1,0 +1,31 @@
+name: AntiOPAbuse
+version: '$version'
+main: pt.henrique.antiopabuse.AntiOPAbuse
+api-version: "1.21"
+description: "Admin command transparency — monitors and broadcasts privileged command usage."
+author: Henrique
+
+# ─── Soft-depend on PlayerSettings for per-player language ───
+dependencies:
+  server:
+    PlayerSettings:
+      load: BEFORE
+      required: false
+      join-classpath: true
+
+# ─── Permissions ───
+# NOTE: Paper IGNORES a `permissions:` block in paper-plugin.yml (unlike the legacy
+# plugin.yml). These nodes are therefore registered IN CODE in AntiOPAbuse#onEnable
+# (see registerPermissions()). This block is kept for documentation only — editing it
+# has no effect; change the defaults in code.
+permissions:
+  antiopabuse.admin:
+    description: "Access to /antiopabuse admin commands (reload, status, test)."
+    default: op
+  antiopabuse.notify:
+    description: "Receives broadcast notifications when audience is set to STAFF."
+    default: op
+  antiopabuse.exempt:
+    description: "Exempt this player from command monitoring entirely."
+    default: false
+

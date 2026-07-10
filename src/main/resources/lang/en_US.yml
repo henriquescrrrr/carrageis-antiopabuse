@@ -1,0 +1,21 @@
+# ─── AntiOPAbuse — English (en_US) ───────────────────────────────────────────
+prefix: "<dark_gray>[<gradient:#FF6600:#FF3300>AntiOP</gradient>]</dark_gray>"
+
+# Broadcast shown to the audience when a monitored command is detected
+broadcast: "{prefix} <yellow><white>{player}</white> used: <gray>{command}</gray></yellow>"
+broadcast-console: "{prefix} <yellow><white>CONSOLE</white> used: <gray>{command}</gray></yellow>"
+
+# /antiopabuse command responses
+command:
+  usage: "{prefix} <gray>Usage: <white>/antiopabuse <reload|status|test></white></gray>"
+  no-permission: "{prefix} <red>No permission.</red>"
+  reloaded: "{prefix} <green>Configuration reloaded. Monitoring <white>{count}</white> commands.</green>"
+  status-header: "{prefix} <gray>─── AntiOPAbuse Status ───</gray>"
+  status-mode: " <gray>Mode: <white>{mode}</white></gray>"
+  status-commands: " <gray>Monitored commands: <white>{count}</white></gray>"
+  status-broadcast: " <gray>Broadcast: <white>{broadcast}</white> → audience: <white>{audience}</white></gray>"
+  status-logging: " <gray>File logging: <white>{logging}</white></gray>"
+  status-discord: " <gray>Discord webhook: <white>{discord}</white></gray>"
+  status-console: " <gray>Console logging: <white>{console}</white></gray>"
+  test-success: "{prefix} <green>Test broadcast sent! Check chat, log file, and Discord (if enabled).</green>"
+
