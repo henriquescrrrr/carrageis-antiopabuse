@@ -8,16 +8,16 @@ AntiOPAbuse is a lightweight accountability plugin. Every time an operator (or a
 
 ## Features
 
-- 🔍 **Command Monitoring** — watches a configurable list of privileged commands (game-altering + server management)
-- 📢 **Chat Broadcast** — announces monitored commands to all players or staff only
-- 📄 **File Logging** — appends every detection to `logs/commands.log` with timestamps, UUID, and optional IP
-- 🖥️ **Console Logging** — logs to the server console at INFO or WARNING level
-- 🔔 **Discord Webhook** — sends rich embed notifications to a Discord channel (no external dependencies)
-- 🔒 **Namespace Stripping** — `/minecraft:give` is treated identically to `/give` (prevents bypass)
-- 🌍 **Multi-Language** — per-player language via [PlayerSettings](https://github.com/...) (en_US, pt_PT, fr_FR)
-- 🔊 **Optional Sound** — play a notification sound to broadcast recipients
-- ♻️ **Hot Reload** — `/antiopabuse reload` updates config and language files without restarting
-- 📦 **Zero Dependencies** — pure Paper API + Adventure (MiniMessage), no external libraries
+**Command Monitoring** — watches a configurable list of privileged commands (game-altering + server management)
+**Chat Broadcast** — announces monitored commands to all players or staff only
+**File Logging** — appends every detection to `logs/commands.log` with timestamps, UUID, and optional IP
+**Console Logging** — logs to the server console at INFO or WARNING level
+**Discord Webhook** — sends rich embed notifications to a Discord channel (no external dependencies)
+**Namespace Stripping** — `/minecraft:give` is treated identically to `/give` (prevents bypass)
+**Multi-Language** — per-player language via [PlayerSettings](https://github.com/henriquescrrrr/carrageis-playersettings) (en_US, pt_PT, fr_FR)
+**Optional Sound** — play a notification sound to broadcast recipients
+**Hot Reload** — `/antiopabuse reload` updates config and language files without restarting
+**Zero Dependencies** — pure Paper API + Adventure (MiniMessage), no external libraries
 
 ---
 
@@ -32,7 +32,7 @@ AntiOPAbuse is a lightweight accountability plugin. Every time an operator (or a
 ### Building from Source
 
 ```bash
-git clone https://github.com/your-repo/AntiOPAbuse.git
+git clone https://github.com/henriquescrrrr/carrageis-antiopabuse.git
 cd AntiOPAbuse
 ./gradlew build
 ```
@@ -77,7 +77,7 @@ The full configuration is in `plugins/AntiOPAbuse/config.yml`. Below is a summar
 language: en_US
 ```
 
-Supported locales: `en_US`, `pt_PT`, `fr_FR`. If the [PlayerSettings](https://github.com/...) plugin is installed, each player sees messages in their own language.
+Supported locales: `en_US`, `pt_PT`, `fr_FR`. If the [PlayerSettings](https://github.com/henriquescrrrr/carrageis-playersettings) plugin is installed, each player sees messages in their own language.
 
 ### Monitoring Settings
 
