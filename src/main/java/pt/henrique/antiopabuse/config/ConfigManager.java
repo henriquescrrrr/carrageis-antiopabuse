@@ -26,6 +26,15 @@ public class ConfigManager {
     private List<String> monitoredCommands;
     private List<String> excludedCommands;
 
+    // ─── State changes without a command ──────────────────────────────────────
+    private boolean stateGameRule;
+    private boolean stateGameMode;
+    private List<String> stateGameModeCauses;
+    private boolean stateReportPluginChanges;
+    private boolean stateIgnoreMonitorMode;
+    private boolean stateWarnOnJoin;
+    private List<String> stateWarnPermissions;
+
     // ─── Broadcast ────────────────────────────────────────────────────────────
     private boolean broadcastEnabled;
     private String broadcastAudience;
@@ -89,6 +98,22 @@ public class ConfigManager {
         monitoredCommands      = config.getStringList("monitored-commands");
         excludedCommands       = config.getStringList("excluded-commands");
 
+        // State changes without a command. A config.yml written before this section
+        // existed has none of these keys, and getStringList returns an empty list
+        // rather than null — so the two lists fall back to their defaults explicitly,
+        // otherwise an upgraded server would silently stop reporting.
+        stateGameRule            = config.getBoolean("state-changes.gamerule", true);
+        stateGameMode            = config.getBoolean("state-changes.gamemode", true);
+        stateGameModeCauses      = listOrDefault("state-changes.gamemode-causes",
+                List.of("GAMEMODE_SWITCHER", "PLUGIN", "UNKNOWN"));
+        stateReportPluginChanges = config.getBoolean("state-changes.report-plugin-changes", false);
+        stateIgnoreMonitorMode   = config.getBoolean("state-changes.ignore-monitor-mode", true);
+        stateWarnOnJoin          = config.getBoolean("state-changes.warn-on-join", true);
+        stateWarnPermissions     = listOrDefault("state-changes.warn-permissions",
+                List.of("minecraft.command.gamerule",
+                        "minecraft.command.gamemode",
+                        "minecraft.nbt.copy"));
+
         // Broadcast
         broadcastEnabled       = config.getBoolean("broadcast.enabled", true);
         broadcastAudience      = config.getString("broadcast.audience", "ALL");
@@ -118,6 +143,11 @@ public class ConfigManager {
         consoleLogLevel        = config.getString("console.level", "WARNING");
     }
 
+    /** Returns the configured list, or {@code fallback} when the path is absent. */
+    private List<String> listOrDefault(String path, List<String> fallback) {
+        return config.isSet(path) ? config.getStringList(path) : fallback;
+    }
+
     // ─── Getters — Language ───────────────────────────────────────────────────
 
     public String getLanguage() { return language; }
@@ -136,6 +166,16 @@ public class ConfigManager {
      */
     public List<String> getMonitoredCommands() { return monitoredCommands; }
     public List<String> getExcludedCommands()   { return excludedCommands; }
+
+    // ─── Getters — State changes without a command ────────────────────────────
+
+    public boolean isStateGameRuleEnabled()      { return stateGameRule; }
+    public boolean isStateGameModeEnabled()      { return stateGameMode; }
+    public List<String> getStateGameModeCauses() { return stateGameModeCauses; }
+    public boolean isStateReportPluginChanges()  { return stateReportPluginChanges; }
+    public boolean isStateIgnoreMonitorMode()    { return stateIgnoreMonitorMode; }
+    public boolean isStateWarnOnJoin()           { return stateWarnOnJoin; }
+    public List<String> getStateWarnPermissions() { return stateWarnPermissions; }
 
     // ─── Getters — Broadcast ──────────────────────────────────────────────────
 

@@ -174,7 +174,7 @@ public class DiscordWebhook {
      *
      * <p>The embed contains:
      * <ul>
-     *   <li>Title: ⚠ Command Detected</li>
+     *   <li>Title: Command Detected</li>
      *   <li>Colour: from {@code discord.embed-color} (decimal)</li>
      *   <li>Field — Player (inline)</li>
      *   <li>Field — Command (full width)</li>
@@ -198,7 +198,7 @@ public class DiscordWebhook {
                     "username": "%s",
                     "embeds": [
                         {
-                            "title": "\\u26A0 Command Detected",
+                            "title": "Command Detected",
                             "color": %d,
                             "fields": [
                                 {

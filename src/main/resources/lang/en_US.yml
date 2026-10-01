@@ -5,6 +5,10 @@ prefix: "<dark_gray>[<gradient:#FF6600:#FF3300>AntiOP</gradient>]</dark_gray>"
 broadcast: "{prefix} <yellow><white>{player}</white> used: <gray>{command}</gray></yellow>"
 broadcast-console: "{prefix} <yellow><white>CONSOLE</white> used: <gray>{command}</gray></yellow>"
 
+# Game rule / game mode change that arrived without a command (see state-changes in config.yml)
+broadcast-state: "{prefix} <yellow><white>{player}</white> changed: <gray>{command}</gray></yellow>"
+broadcast-state-console: "{prefix} <yellow><white>{player}</white> changed: <gray>{command}</gray></yellow>"
+
 # /antiopabuse command responses
 command:
   usage: "{prefix} <gray>Usage: <white>/antiopabuse <reload|status|test></white></gray>"

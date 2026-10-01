@@ -51,6 +51,14 @@ public class LangManager {
      */
     private final Map<String, Map<String, String>> locales = new HashMap<>();
 
+    /**
+     * Same shape as {@link #locales}, but read from the copies bundled in the JAR
+     * rather than from disk. A lang file written by an earlier version does not
+     * contain keys added later, and {@code saveResource} never overwrites it; without
+     * this map those keys would render as the raw key name in chat.
+     */
+    private final Map<String, Map<String, String>> bundled = new HashMap<>();
+
     // ─── Constructor ─────────────────────────────────────────────────────────
 
     public LangManager(AntiOPAbuse plugin, PlayerSettingsHook settingsHook) {
@@ -67,6 +75,7 @@ public class LangManager {
      */
     public void reload() {
         locales.clear();
+        bundled.clear();
         for (String locale : SUPPORTED_LOCALES) {
             loadLocale(locale);
         }
@@ -98,8 +107,26 @@ public class LangManager {
         flattenSection(yaml, "", entries);
         locales.put(locale, entries);
 
+        loadBundledLocale(locale);
+
         plugin.getLogger().info("[AntiOPAbuse] Loaded language: " + locale
                 + " (" + entries.size() + " entries)");
+    }
+
+    /** Reads the JAR copy of a lang file into {@link #bundled}. */
+    private void loadBundledLocale(String locale) {
+        try (java.io.InputStream in = plugin.getResource("lang/" + locale + ".yml")) {
+            if (in == null) return;
+            try (java.io.Reader reader = new java.io.InputStreamReader(
+                    in, java.nio.charset.StandardCharsets.UTF_8)) {
+                Map<String, String> entries = new HashMap<>();
+                flattenSection(YamlConfiguration.loadConfiguration(reader), "", entries);
+                bundled.put(locale, entries);
+            }
+        } catch (java.io.IOException e) {
+            plugin.getLogger().warning("[AntiOPAbuse] Could not read bundled lang/"
+                    + locale + ".yml: " + e.getMessage());
+        }
     }
 
     /**
@@ -146,7 +173,14 @@ public class LangManager {
             if (map != null && map.containsKey(key)) return map.get(key);
         }
 
-        // 4. Return the key itself as last resort
+        // 4. JAR copy, in the same order. Covers keys added by a newer version that
+        //    are absent from the lang files already on disk.
+        for (String candidate : new String[]{locale, globalLocale, FALLBACK_LOCALE}) {
+            map = bundled.get(candidate);
+            if (map != null && map.containsKey(key)) return map.get(key);
+        }
+
+        // 5. Return the key itself as last resort
         return key;
     }
 

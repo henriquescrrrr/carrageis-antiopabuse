@@ -77,6 +77,54 @@ excluded-commands:
   - tpdeny
   - tpahere
 
+# ─── State changes that arrive without a command ─────────────────────────────
+# In 26.x a client can change a game rule or its own game mode by packet:
+# ServerboundSetGameRulePacket and ServerboundChangeGameModePacket. The server
+# accepts either on the Bukkit permission minecraft.command.gamerule /
+# minecraft.command.gamemode, so a player holding one of those nodes changes the
+# world without running a command and without being op. Watching commands alone
+# sees nothing.
+#
+# Both paths do fire a Bukkit event, so they are reported here through the same
+# broadcast / log / console / Discord channels as commands.
+state-changes:
+  # Report game-rule changes (WorldGameRuleChangeEvent).
+  gamerule: true
+
+  # Report game-mode changes (PlayerGameModeChangeEvent).
+  gamemode: true
+
+  # Which PlayerGameModeChangeEvent causes to report.
+  #   GAMEMODE_SWITCHER — the packet path; a command watcher cannot see it
+  #   PLUGIN            — another plugin called Player#setGameMode
+  #   UNKNOWN           — unattributed
+  #   COMMAND           — /gamemode; already covered by monitored-commands above,
+  #                       listing it here would report every /gamemode twice
+  #   DEFAULT_GAMEMODE, HARDCORE_DEATH — server mechanics, normally noise
+  gamemode-causes:
+    - GAMEMODE_SWITCHER
+    - PLUGIN
+    - UNKNOWN
+
+  # Report game-rule changes made by another plugin through World#setGameRule.
+  # Those arrive with no command sender attached. Off by default: plugins that
+  # manage game rules per world would report on every world load.
+  report-plugin-changes: false
+
+  # Report even when the actor fails the monitoring.mode gate above.
+  # The player this section exists for is precisely the one who is NOT op but
+  # holds minecraft.command.gamerule, so OP_ONLY must not hide them.
+  ignore-monitor-mode: true
+
+  # On join, write a console + file-log line when a player who is not op holds
+  # one of the permissions below. This is how a broad role grant becomes visible.
+  # Never broadcast to chat.
+  warn-on-join: true
+  warn-permissions:
+    - "minecraft.command.gamerule"
+    - "minecraft.command.gamemode"
+    - "minecraft.nbt.copy"
+
 # ─── Broadcast Settings ──────────────────────────────────────────────────────
 broadcast:
   enabled: true

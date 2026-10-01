@@ -9,6 +9,7 @@ import pt.henrique.antiopabuse.config.ConfigManager;
 import pt.henrique.antiopabuse.config.LangManager;
 import pt.henrique.antiopabuse.hook.PlayerSettingsHook;
 import pt.henrique.antiopabuse.listener.CommandListener;
+import pt.henrique.antiopabuse.listener.StateChangeListener;
 import pt.henrique.antiopabuse.log.CommandLogger;
 import pt.henrique.antiopabuse.webhook.DiscordWebhook;
 
@@ -75,6 +76,13 @@ public final class AntiOPAbuse extends JavaPlugin {
         this.commandListener = new CommandListener(
                 this, configManager, langManager, commandLogger, discord);
         getServer().getPluginManager().registerEvents(commandListener, this);
+
+        // ── 6b. State-change listener — the non-command paths ──────────────────
+        // 26.x lets a client set a game rule or its own game mode by packet, gated
+        // on minecraft.command.gamerule / minecraft.command.gamemode rather than op.
+        // No command event fires for either, so CommandListener alone leaves a hole.
+        getServer().getPluginManager().registerEvents(
+                new StateChangeListener(this, configManager, commandListener), this);
 
         // ── 7. Admin command /antiopabuse ──────────────────────────────────────
         this.adminCommand = new AntiOPAbuseCommand(

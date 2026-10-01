@@ -39,6 +39,26 @@ public class CommandListener implements Listener {
     private final CommandLogger logger;
     private final DiscordWebhook discord;
 
+    /**
+     * Actor key ("CONSOLE" or a player UUID) to the tick of its last <em>reported</em>
+     * detection. {@link StateChangeListener} reads this to skip a game-rule change the
+     * actor already had reported as a command in the same tick: {@code /gamerule}, and
+     * equally {@code /execute run gamerule}.
+     */
+    private final java.util.Map<String, Integer> lastReportTick = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Actor key to the tick of its last command of any kind, written before the
+     * monitoring gates. {@link StateChangeListener} reads this to label a change as
+     * command-driven rather than packet-driven: with {@code mode: OP_ONLY} a non-op's
+     * {@code /gamerule} never reaches {@link #lastReportTick}, and would otherwise be
+     * reported as a packet.
+     */
+    private final java.util.Map<String, Integer> lastCommandTick = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Entries older than this many ticks are dropped when a map grows. */
+    private static final int TICK_MEMORY = 20;
+
     // ─── Constructor ──────────────────────────────────────────────────────────
 
     public CommandListener(AntiOPAbuse plugin,
@@ -66,6 +86,10 @@ public class CommandListener implements Listener {
         Player player = event.getPlayer();
         String fullCommand = event.getMessage(); // always starts with "/"
 
+        // Recorded before the gates: a command this listener does not report can
+        // still be what produced a state change later in the same tick.
+        mark(lastCommandTick, player.getUniqueId().toString());
+
         // ── Gate 1: should we monitor this player? ──
         if (!shouldMonitor(player)) return;
 
@@ -79,6 +103,7 @@ public class CommandListener implements Listener {
         // Decide whether to show full args or only the base
         String display = config.isShowFullCommand() ? fullCommand : "/" + baseCommand;
 
+        mark(lastReportTick, player.getUniqueId().toString());
         handleDetection(
                 player.getName(),
                 player.getUniqueId().toString(),
@@ -96,6 +121,8 @@ public class CommandListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onConsoleCommand(ServerCommandEvent event) {
+        mark(lastCommandTick, "CONSOLE");
+
         if (!config.isMonitorConsole()) return;
 
         // ServerCommandEvent gives us the command WITHOUT the leading slash
@@ -107,6 +134,7 @@ public class CommandListener implements Listener {
 
         String display = config.isShowFullCommand() ? fullCommand : "/" + baseCommand;
 
+        mark(lastReportTick, "CONSOLE");
         handleDetection("CONSOLE", "CONSOLE", "127.0.0.1", display, true);
     }
 
@@ -127,10 +155,25 @@ public class CommandListener implements Listener {
      */
     public void handleDetection(String playerName, String uuid, String ip,
                                 String command, boolean isConsole) {
+        handleDetection(playerName, uuid, ip, command,
+                isConsole ? "broadcast-console" : "broadcast", "used:", isConsole);
+    }
+
+    /**
+     * Same as {@link #handleDetection(String, String, String, String, boolean)},
+     * with an explicit broadcast key and console verb, so that a state change
+     * reported by {@link StateChangeListener} does not read as "used a command".
+     *
+     * @param langKey     lang key for the broadcast line; accepts {player} and {command}
+     * @param consoleVerb verb placed between actor and detail on the console line
+     */
+    public void handleDetection(String playerName, String uuid, String ip,
+                                String command, String langKey, String consoleVerb,
+                                boolean isConsole) {
 
         // 1. Chat broadcast ────────────────────────────────────────────────────
         if (config.isBroadcastEnabled()) {
-            broadcastCommand(playerName, command, isConsole);
+            broadcastCommand(playerName, command, langKey);
         }
 
         // 2. File log ──────────────────────────────────────────────────────────
@@ -140,7 +183,7 @@ public class CommandListener implements Listener {
 
         // 3. Console log ───────────────────────────────────────────────────────
         if (config.isConsoleLoggingEnabled()) {
-            String msg = "[AntiOPAbuse] " + playerName + " used: " + command;
+            String msg = "[AntiOPAbuse] " + playerName + " " + consoleVerb + " " + command;
             if ("WARNING".equalsIgnoreCase(config.getConsoleLogLevel())) {
                 plugin.getLogger().warning(msg);
             } else {
@@ -169,8 +212,7 @@ public class CommandListener implements Listener {
      * <p>Each player receives the message in <em>their own</em> locale
      * (via {@link LangManager}).
      */
-    private void broadcastCommand(String playerName, String command, boolean isConsole) {
-        String langKey  = isConsole ? "broadcast-console" : "broadcast";
+    private void broadcastCommand(String playerName, String command, String langKey) {
         // Normalise (trim + upper-case) so "staff"/" ALL " match, and fail CLOSED:
         // an unrecognised/mistyped audience falls back to STAFF (visible only to
         // trusted staff) rather than leaking every admin action to the whole server.
@@ -202,6 +244,53 @@ public class CommandListener implements Listener {
         }
     }
 
+    // ─── Per-tick detection memory ────────────────────────────────────────────
+
+    /**
+     * Records the current tick for {@code actorKey}.
+     *
+     * <p>Only the two command handlers call this. A state change must never mark a
+     * tick: one {@code set_game_rule} packet carries a list of entries and fires one
+     * event per entry, and marking on the first would swallow the rest.
+     */
+    private void mark(java.util.Map<String, Integer> ticks, String actorKey) {
+        if (actorKey == null) return;
+        int now = Bukkit.getCurrentTick();
+        ticks.put(actorKey, now);
+        if (ticks.size() > 256) {
+            ticks.values().removeIf(tick -> now - tick > TICK_MEMORY);
+        }
+    }
+
+    private boolean sameTick(java.util.Map<String, Integer> ticks, String actorKey) {
+        if (actorKey == null) return false;
+        Integer tick = ticks.get(actorKey);
+        return tick != null && tick == Bukkit.getCurrentTick();
+    }
+
+    /**
+     * Returns {@code true} when {@code actorKey} already had a monitored command
+     * reported on the current tick. A command runs in the tick its
+     * {@link PlayerCommandPreprocessEvent} fired, so a state change carrying the same
+     * key in the same tick came from that command and is already covered.
+     *
+     * @param actorKey player UUID string, or {@code "CONSOLE"}
+     */
+    public boolean reportedThisTick(String actorKey) {
+        return sameTick(lastReportTick, actorKey);
+    }
+
+    /**
+     * Returns {@code true} when {@code actorKey} ran a command of any kind on the
+     * current tick, whether or not it was reported. Distinguishes a change that came
+     * from a command this listener chose not to report from one that came by packet.
+     *
+     * @param actorKey player UUID string, or {@code "CONSOLE"}
+     */
+    public boolean ranCommandThisTick(String actorKey) {
+        return sameTick(lastCommandTick, actorKey);
+    }
+
     // ─── Monitoring gate logic ────────────────────────────────────────────────
 
     /**
@@ -211,9 +300,9 @@ public class CommandListener implements Listener {
      * <p>The {@code antiopabuse.exempt} permission always overrides — a player
      * with that permission is never monitored regardless of mode.
      */
-    private boolean shouldMonitor(Player player) {
+    public boolean shouldMonitor(Player player) {
         // Exempt permission short-circuits everything
-        if (player.hasPermission("antiopabuse.exempt")) return false;
+        if (isExempt(player)) return false;
 
         return switch (config.getMonitorMode()) {
             case "OP_ONLY"    -> player.isOp();
@@ -221,6 +310,11 @@ public class CommandListener implements Listener {
             case "ALL"        -> true;
             default           -> player.isOp();
         };
+    }
+
+    /** Returns {@code true} when the player holds {@code antiopabuse.exempt}. */
+    public boolean isExempt(Player player) {
+        return player.hasPermission("antiopabuse.exempt");
     }
 
     /**
@@ -281,7 +375,7 @@ public class CommandListener implements Listener {
     /**
      * Returns the player's remote IP address, or {@code "unknown"} if unavailable.
      */
-    private String getPlayerIp(Player player) {
+    static String getPlayerIp(Player player) {
         if (player.getAddress() == null) return "unknown";
         return player.getAddress().getAddress().getHostAddress();
     }

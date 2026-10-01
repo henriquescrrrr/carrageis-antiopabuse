@@ -147,6 +147,36 @@ excluded-commands:
 
 Commands in this list are **never** monitored, even if they match a monitored entry. Useful for plugin TPA commands that share a prefix with `/tp`.
 
+### State Changes Without a Command
+
+```yaml
+state-changes:
+  gamerule: true
+  gamemode: true
+  gamemode-causes:
+    - GAMEMODE_SWITCHER
+    - PLUGIN
+    - UNKNOWN
+  report-plugin-changes: false
+  ignore-monitor-mode: true
+  warn-on-join: true
+  warn-permissions:
+    - "minecraft.command.gamerule"
+    - "minecraft.command.gamemode"
+    - "minecraft.nbt.copy"
+```
+
+In 26.x a client can set a game rule or its own game mode by packet: `ServerboundSetGameRulePacket` and `ServerboundChangeGameModePacket`. The server accepts either on the vanilla permission level **or** the Bukkit node `minecraft.command.gamerule` / `minecraft.command.gamemode`. No command runs, so watching commands alone sees nothing — a rank carrying `minecraft` or `minecraft.command` gets both nodes through Bukkit's child expansion and needs no op.
+
+Both paths do fire a Bukkit event, so AntiOPAbuse reports them through the same broadcast, log, console and Discord channels as commands:
+
+- game rules — `WorldGameRuleChangeEvent`, sender is the acting player (`null` when a plugin called `World#setGameRule`)
+- game mode — `PlayerGameModeChangeEvent` with cause `GAMEMODE_SWITCHER` for the packet, against `COMMAND` for `/gamemode`
+
+`ignore-monitor-mode: true` reports these regardless of `monitoring.mode`, because the player this section exists for is the one who is *not* op. A change whose actor already had a monitored command reported in the same tick is skipped, so `/gamerule` and `/execute run gamerule` are not reported twice. A change whose actor ran a command that was seen but not reported is still reported, tagged `[command]` rather than `[packet]`.
+
+`warn-on-join` writes a console and file-log line when a player who is not op holds one of `warn-permissions`. It never broadcasts.
+
 ### Broadcast Settings
 
 ```yaml
@@ -224,6 +254,8 @@ console:
 
 2. **ServerCommandEvent** (priority: MONITOR) — intercepts console commands when `monitor-console: true`.
 
+2b. **WorldGameRuleChangeEvent / PlayerGameModeChangeEvent** (priority: MONITOR, ignoreCancelled) — cover the packet paths that run no command. See *State Changes Without a Command*.
+
 3. **Namespace stripping** — the command `/minecraft:give Steve diamond 64` is normalised to base `give`, preventing admins from bypassing monitoring by using the namespace prefix.
 
 4. **Detection pipeline:**
@@ -295,5 +327,5 @@ This project is provided as-is for server administration use.
 
 ---
 
-*Built with ☕ by Henrique*
+*Built by Henrique*
 

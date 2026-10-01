@@ -1,5 +1,7 @@
 package pt.henrique.antiopabuse.hook;
 
+import org.bukkit.Bukkit;
+
 import java.lang.reflect.Method;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -7,10 +9,11 @@ import java.util.logging.Logger;
 /**
  * PlayerSettingsHook — reflection-based bridge to the PlayerSettings plugin API.
  *
- * <p>This hook attempts to call {@code pt.henrique.playersettings.api.PlayerSettingsApi}
- * at runtime. If the plugin is absent the hook silently degrades: all calls to
- * {@link #getLanguage(UUID)} return {@code null} and callers fall back to the
- * global config language.
+ * <p>The API instance is published by PlayerSettings in the Bukkit
+ * {@code ServicesManager} under {@code pt.henrique.playersettings.api.PlayerSettingsApi};
+ * this hook resolves it from there. If the plugin is absent the hook silently
+ * degrades: all calls to {@link #getLanguage(UUID)} return {@code null} and callers
+ * fall back to the global config language.
  *
  * <p>No hard compile-time dependency on PlayerSettings is introduced; the plugin
  * remains fully functional without it.
@@ -31,12 +34,21 @@ public class PlayerSettingsHook {
      */
     public void init(Logger logger) {
         try {
+            if (Bukkit.getPluginManager().getPlugin("PlayerSettings") == null) {
+                logger.info("[AntiOPAbuse] PlayerSettings not found — using global language fallback.");
+                return;
+            }
+
             // Locate the API class
             Class<?> apiClass = Class.forName("pt.henrique.playersettings.api.PlayerSettingsApi");
 
-            // Retrieve the singleton instance via static getInstance()
-            Method getInstanceMethod = apiClass.getMethod("getInstance");
-            apiInstance = getInstanceMethod.invoke(null);
+            // Retrieve the provider registered by PlayerSettings in the ServicesManager
+            var registration = Bukkit.getServicesManager().getRegistration(apiClass);
+            if (registration == null || registration.getProvider() == null) {
+                logger.info("[AntiOPAbuse] PlayerSettings API not registered — using global language fallback.");
+                return;
+            }
+            apiInstance = registration.getProvider();
 
             // Cache the getLanguage(UUID) method for later calls
             getLanguageMethod = apiClass.getMethod("getLanguage", UUID.class);
