@@ -1,7 +1,7 @@
 name: AntiOPAbuse
 version: '$version'
 main: pt.henrique.antiopabuse.AntiOPAbuse
-api-version: "26.3"
+api-version: "26.4"
 description: "Admin command transparency — monitors and broadcasts privileged command usage."
 author: Henrique
 
